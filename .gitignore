@@ -1,0 +1,41 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+env/
+ENV/
+.venv/
+
+# Editor configs
+.vscode/
+.idea/
+*.swp
+
+# OS junk files
+.DS_Store
+Thumbs.db
+
+# Flask cache
+instance/
+.cache/
+
+# Application cache folder
+cache/
+
+# Logs
+*.log
+
+# Bytecode
+*.pyc
+
+# IDE metadata
+*.iml
+
+# Environment files
+.env
+.env.local
+.env.*.local
