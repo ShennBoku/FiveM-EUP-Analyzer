@@ -9,30 +9,20 @@
         <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_icon.png') }}">
     </head>
     <body>
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-[var(--border)]">
+        <div class="px-6 py-4 border-b border-[var(--border)] flex justify-between items-center">
             <h1 class="text-2xl font-bold" style="color:var(--accent)">FiveM EUP Analyzer</h1>
+            <button onclick="window.location='/rename'" class="small-btn">Rename Helper</button>
         </div>
-
         <main class="max-w-7xl mx-auto p-6">
-            <!-- SCAN AREA:
-            - scanInputArea shown *only before scanning*
-            - scanSummary shown after scanning (contains Change Scan button)
-            -->
             <section id="scanSection" class="mb-6">
-                <!-- input area -->
                 <div id="scanInputArea" class="card">
                     <label class="text-sm text-[var(--muted)]">Path Folder to Scan</label>
                     <div class="flex gap-2 mt-2">
-                        <input id="pathInput"
-                            class="flex-1 bg-[var(--card2)] border border-[var(--border)] rounded px-3 py-2"
-                            placeholder="D:\FiveM\resources\[MODPACK]\stream" />
+                        <input id="pathInput" class="flex-1 bg-[var(--card2)] border border-[var(--border)] rounded px-3 py-2" placeholder="D:\FiveM\resources\[ EUP ]\stream" />
                         <button id="scanBtn" class="btn-primary">Scan</button>
                     </div>
                     <div id="feedback" class="mt-3 small-note">The root folder of all your EUP resources</div>
                 </div>
-
-                <!-- summary area (after scanning) -->
                 <div id="scanSummary" class="card hidden">
                     <div class="flex justify-between items-center">
                         <div>
@@ -45,8 +35,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- Gender selector (shown after scan) -->
             <section id="genderSelector" class="hidden mb-6">
                 <div class="card">
                     <h2 class="text-xl font-bold mb-3">Select Ped Type</h2>
@@ -61,7 +49,6 @@
                             </div>
                             <div class="gender-cta">Choose</div>
                         </div>
-
                         <div id="chooseFemale" class="gender-card gender-female">
                             <div class="gender-left">
                                 <div class="gender-icon">♀</div>
@@ -75,16 +62,12 @@
                     </div>
                 </div>
             </section>
-
-            <!-- Results (statistics + breakdown) — only shown after choose ped -->
             <section id="results" class="hidden">
                 <div class="flex justify-between items-center mb-4">
                     <div class="flex gap-2 items-center">
                         <button id="changePed" class="small-btn">Change Ped</button>
                     </div>
                 </div>
-
-                <!-- stats -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     <div class="card">
                         <p class="text-xs text-[var(--muted)]">Total YDD</p>
@@ -103,8 +86,6 @@
                         <p id="cardErrors" class="text-2xl font-bold mt-1 text-red-400">0</p>
                     </div>
                 </div>
-
-                <!-- breakdowns -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div class="card">
                         <h2 class="text-xl font-bold mb-3">Component Breakdown</h2>
@@ -116,8 +97,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- table (only after choosing breakdown) -->
             <section id="tableSection" class="hidden card p-4">
                 <div class="flex justify-between items-center mb-4">
                     <button id="backToStats" class="small-btn">← Back to Stats</button>
@@ -127,12 +106,11 @@
                         <option value="100">100</option>
                     </select>
                 </div>
-
                 <div class="overflow-x-auto">
                     <table id="mainTable" class="min-w-full table-compact">
                         <thead>
                             <tr>
-                                <th id="colID" class="text-[var(--muted)]">ID</th>
+                                <th class="text-[var(--muted)]">ID</th>
                                 <th class="text-[var(--muted)]">Base Name</th>
                                 <th class="text-[var(--muted)]">Variant</th>
                                 <th class="text-[var(--muted)]">Texture</th>
@@ -142,7 +120,6 @@
                         <tbody id="detailedTable" class="text-sm"></tbody>
                     </table>
                 </div>
-
                 <div class="mt-4 flex justify-between items-center">
                     <div id="pagerInfo" class="text-sm text-[var(--muted)]"></div>
                     <div class="flex gap-2 items-center">
@@ -152,32 +129,21 @@
                     </div>
                 </div>
             </section>
-
         </main>
-
-        <!-- START ID MODAL -->
         <div id="startIdModal" class="modal-bg">
             <div class="modal-box max-w-md">
                 <h3 class="text-lg font-bold mb-2">Set Start Catalog ID</h3>
                 <p id="startIdNote" class="small-note mb-2"></p>
-
-                <input id="startIdInput" type="number"
-                    class="w-full bg-[var(--card2)] border border-[var(--border)] rounded px-3 py-2 mb-3"
-                    placeholder="Enter LAST catalog ID (e.g. 1127)">
-
+                <input id="startIdInput" type="number" class="w-full bg-[var(--card2)] border border-[var(--border)] rounded px-3 py-2 mb-3" placeholder="Enter LAST catalog ID (e.g. 1127)">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-                    <input type="checkbox" id="skipIdCheckbox"><label for="skipIdCheckbox" class="small-note">Skip ID —
-                        don't show ID column</label>
+                    <input type="checkbox" id="skipIdCheckbox"><label for="skipIdCheckbox" class="small-note">Skip ID — don't show ID column</label>
                 </div>
-
                 <div class="flex justify-end gap-3">
                     <button id="startIdCancel" class="small-btn">Cancel</button>
                     <button id="startIdConfirm" class="btn-primary">Confirm</button>
                 </div>
             </div>
         </div>
-
-        <!-- FILE DETAIL MODAL -->
         <div id="fileDetailModal" class="modal-bg">
             <div class="modal-box">
                 <div class="flex justify-between items-start mb-2">
@@ -187,7 +153,6 @@
                     </div>
                     <div><button id="fdClose" class="small-btn">Close</button></div>
                 </div>
-
                 <div class="mb-3">
                     <div class="modal-label">Base Path</div>
                     <div id="fdBase" class="modal-value"></div>
@@ -199,7 +164,6 @@
                     <div id="fdLocation" class="modal-value"></div>
                     <div class="modal-label mt-3 mb-1">Textures</div>
                     <div id="fdTextures"></div>
-
                     <div class="flex flex-wrap gap-2 mt-4">
                         <button id="copyBase" class="small-btn">Copy Base</button>
                         <button id="copyFolder" class="small-btn">Copy Folder</button>
@@ -210,8 +174,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- NOTES MODAL -->
         <div id="notesModal" class="modal-bg">
             <div class="modal-box">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
@@ -221,15 +183,11 @@
                     </div>
                     <div><button id="noteClose" class="small-btn">Close</button></div>
                 </div>
-
                 <div style="margin-top:8px;">
                     <div class="modal-label">YDD Note</div>
-                    <div class="input-line"><label></label><input id="noteYddInput" type="text"
-                            placeholder="Add note for YDD file..." /></div>
-
+                    <div class="input-line"><label></label><input id="noteYddInput" type="text" placeholder="Add note for YDD file..." /></div>
                     <div class="modal-label" style="margin-top:10px;">Texture Notes</div>
                     <div id="textureInputs" style="margin-top:6px;"></div>
-
                     <div class="modal-actions">
                         <button id="noteCancel" class="small-btn">Cancel</button>
                         <button id="noteSave" class="btn-primary">Save</button>
@@ -237,8 +195,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- TOAST -->
         <div id="toast" class="toast"></div>
 
         <script src="{{ url_for('static', filename='js/app.js') }}"></script>

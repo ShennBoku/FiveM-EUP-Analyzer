@@ -17,6 +17,10 @@ let currentEditingRow = null;
 let currentPed = null;
 
 /* Helpers */
+function isLocalReplace(row) {
+    return row.full_base_name === "mp_m_freemode_01" || row.full_base_name === "mp_f_freemode_01";
+}
+
 function escapeHTML(s) {
     return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" } [c]));
 }
@@ -90,8 +94,8 @@ document.getElementById("scanBtn").addEventListener("click", async () => {
         setVisibility("tableSection", false);
 
         /* Gender counts */
-        document.getElementById("maleCount").textContent = `${scanData.male_count} YDD`;
-        document.getElementById("femaleCount").textContent = `${scanData.female_count} YDD`;
+        document.getElementById("maleCount").textContent = `${scanData.male_count.ydd} YDD (${scanData.male_count.ymt} Base)`;
+        document.getElementById("femaleCount").textContent = `${scanData.female_count.ydd} YDD (${scanData.female_count.ymt} Base)`;
 
         document.getElementById("feedback").innerHTML =
             "<span style='color:#6ee7b7'>Scanning complete.</span>";
@@ -126,9 +130,15 @@ function choosePed(ped) {
     allPedRows = scanData.detailed
         .filter(d => d.ped_gender === ped)
         .slice()
-        .sort((a, b) => a.filename.localeCompare(b.filename, undefined, {
-            numeric: true
-        }));
+        .sort((a, b) => {
+            const aLocal = isLocalReplace(a);
+            const bLocal = isLocalReplace(b);
+
+            if (aLocal && !bLocal) return -1;
+            if (!aLocal && bLocal) return 1;
+
+            return a.filename.localeCompare(b.filename, undefined, { numeric: true });
+        });
 
     /* filteredRows = full ped rows initially */
     filteredRows = allPedRows.slice();
@@ -281,18 +291,19 @@ document.getElementById("startIdConfirm").addEventListener("click", () => {
     filteredRows = allPedRows
         .filter(d => currentGroups.includes(d.component))
         .slice()
-        .sort((a, b) => a.filename.localeCompare(b.filename, undefined, {
-            numeric: true
-        }));
+        .sort((a, b) => {
+            const aLocal = isLocalReplace(a);
+            const bLocal = isLocalReplace(b);
+            if (aLocal && !bLocal) return -1;
+            if (!aLocal && bLocal) return 1;
+            return a.filename.localeCompare(b.filename, undefined, { numeric: true });
+        });
 
     totalFiltered = filteredRows.length;
 
     /* show table view only */
     setVisibility("results", false);
     setVisibility("tableSection", true);
-
-    document.getElementById("colID").style.display =
-        showIDColumn ? "table-cell" : "none";
 
     currentPage = 1;
     rowsPerPage = parseInt(document.getElementById("rowsPerPage").value, 10) || 25;
@@ -339,27 +350,21 @@ function renderTable() {
     const endIndex = Math.min(totalFiltered, startIndex + rowsPerPage);
     const slice = filteredRows.slice(startIndex, endIndex);
 
-    const firstID = (showIDColumn && startID) ?
-        (startID - totalFiltered + 1) :
-        null;
-
     slice.forEach((row, i) => {
         const globalIndex = startIndex + i;
         const tr = document.createElement("tr");
 
-        let idCell = "";
-        if (showIDColumn && firstID !== null) {
-            idCell = `<td>${firstID + globalIndex}</td>`;
-        } else if (showIDColumn) {
-            idCell = `<td>—</td>`;
-        } else {
-            idCell = `<td style="display:none"></td>`;
+        let computedID = null;
+        if (isLocalReplace(row)) {
+            computedID = parseInt(row.variant, 10);   // "013" -> 13
+        } else if (showIDColumn && startID !== null) {
+            const firstID = startID - totalFiltered + 1;
+            computedID = firstID + globalIndex;
         }
 
         let texturesDisplay = "—";
-        if (row.textures && row.textures.length) {
+        if(row.textures && row.textures.length)
             texturesDisplay = `${row.textures.length} (${row.textures.join(", ")})`;
-        }
 
         let notesDisplay = "click to add notes📝";
         if (row.note) {
@@ -370,17 +375,19 @@ function renderTable() {
             }
         }
 
-        const baseCell =
-            `<span>${escapeHTML(row.base_name)}</span>
-       <span class="ml-2 text-[var(--muted)] cursor-pointer" title="Show details">🛈</span>`;
+        let baseLabel = isLocalReplace(row) ? "Local Replace" : row.base_name;
+        const baseCell = `
+            <span>${escapeHTML(baseLabel)}</span>
+            <span class="ml-2 text-[var(--muted)] cursor-pointer" title="Show details">🛈</span>
+        `;
 
         tr.innerHTML = `
-      ${idCell}
-      <td>${baseCell}</td>
-      <td>${escapeHTML(row.variant)}</td>
-      <td>${escapeHTML(texturesDisplay)}</td>
-      <td class="cursor-pointer notes-cell">${notesDisplay}</td>
-    `;
+            <td>${computedID ?? '???'}</td>
+            <td>${baseCell}</td>
+            <td>${escapeHTML(row.variant)}</td>
+            <td>${escapeHTML(texturesDisplay)}</td>
+            <td class="cursor-pointer notes-cell">${notesDisplay}</td>
+        `;
 
         /* handlers */
         tr.querySelector("span[title='Show details']")
@@ -659,6 +666,3 @@ document.querySelectorAll(".modal-bg").forEach(m => {
         }
     });
 });
-
-/* Hide ID column initially */
-document.getElementById("colID").style.display = "none";
