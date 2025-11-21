@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Rename Helper - FiveM EUP Analyzer</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+        <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_icon.png') }}">
+    </head>
+    <body>
+        <div class="px-6 py-4 border-b border-[var(--border)] flex justify-between items-center">
+            <h1 class="text-2xl font-bold" style="color:var(--accent)">Rename Helper</h1>
+            <button onclick="window.location='/'" class="small-btn">← Back</button>
+        </div>
+        <main class="max-w-7xl mx-auto p-6">
+            <div id="renameInputArea" class="card mb-6">
+                <label class="text-sm text-[var(--muted)]">Path Folder to Rename</label>
+                <div class="flex gap-2 mt-2">
+                    <input id="renamePathInput" class="flex-1 bg-[var(--card2)] border border-[var(--border)] rounded px-3 py-2" placeholder="D:\FiveM\resources\[ EUP ]\stream\mp_m_freemode_01\jbib" />
+                    <button id="renameScanBtn" class="btn-primary">Scan</button>
+                </div>
+                <div class="small-note mt-2">Select a folder containing YDD/YTD files.</div>
+            </div>
+            <div id="renameSummary" class="card mb-6 hidden">
+                <div class="rename-header">
+                    <div class="rename-meta">
+                        <div class="text-sm text-[var(--muted)]">Scanned Folder</div>
+                        <div id="renamePath" class="folder"></div>
+                        <div class="small-note">Total Files: <span id="renameTotalFiles">0</span></div>
+                    </div>
+                    <div class="rename-controls">
+                        <button id="toggleToolbar" class="small-btn">Filters ▾</button>
+                        <button id="changeRenameFolder" class="small-btn">Change Folder</button>
+                        <button id="applyRenameBtn" class="btn-primary">Apply Changes</button>
+                    </div>
+                </div>
+                <div id="renameToolbar" class="rename-toolbar">
+                    <div class="small-note">Start From:</div>
+                    <input id="startNumber" type="number" value="0" class="compact-input bg-[var(--card2)] border border-[var(--border)] rounded" />
+                    <button id="applyStartBtn" class="small-btn">Apply</button>
+                    <div class="small-note">Change Component To:</div>
+                    <input id="newComponent" type="text" class="compact-input bg-[var(--card2)] border border-[var(--border)] rounded" placeholder="leave empty to keep" />
+                    <button id="applyComponentBtn" class="small-btn">Apply</button>
+                </div>
+            </div>
+            <section id="renameTableSection" class="card p-4 hidden">
+                <h2 class="text-xl font-bold mb-4">Rename Preview</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full table-compact">
+                        <thead>
+                            <tr>
+                                <th class="text-[var(--muted)]">Old Name</th>
+                                <th class="text-[var(--muted)]">New Name</th>
+                            </tr>
+                        </thead>
+                        <tbody id="renameTableBody" class="text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+        <script>
+            let renameYDD = [];
+            let renameYTD = [];
+            let currentPath = "";
+
+            // Toggle filters
+            document.getElementById("toggleToolbar").addEventListener("click", () => {
+                const tb = document.getElementById("renameToolbar");
+                tb.classList.toggle("open");
+                document.getElementById("toggleToolbar").textContent = tb.classList.contains("open") ? "Filters ▴" : "Filters ▾";
+            });
+
+            // Scan
+            document.getElementById("renameScanBtn").addEventListener("click", () => {
+                const path = document.getElementById("renamePathInput").value.trim();
+                if (!path) return alert("Enter a folder path.");
+
+                currentPath = path;
+                fetch("/rename-scan", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ path })
+                }).then(r => r.json()).then(renderPreview);
+            });
+
+            // Re-apply filters
+            document.getElementById("applyStartBtn").addEventListener("click", () => applyFilters());
+            document.getElementById("applyComponentBtn").addEventListener("click", () => applyFilters());
+            function applyFilters() {
+                if (!currentPath) return;
+                const start = parseInt(document.getElementById("startNumber").value || 0);
+                const newComp = (document.getElementById("newComponent").value || "").trim();
+
+                fetch("/rename-scan", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ path: currentPath, start, new_component: newComp })
+                }).then(r => r.json()).then(renderPreview);
+            }
+
+            // Apply rename
+            document.getElementById("applyRenameBtn").addEventListener("click", () => {
+                fetch("/rename-apply", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ path: currentPath, ydd: renameYDD, ytd: renameYTD })
+                }).then(r => r.json()).then(res => {
+                    if (res.ok) alert("Rename Completed!");
+                    else alert(res.error);
+                });
+            });
+
+            // Change folder
+            document.getElementById("changeRenameFolder").addEventListener("click", () => {
+                document.getElementById("renameInputArea").classList.remove("hidden");
+                document.getElementById("renameSummary").classList.add("hidden");
+                document.getElementById("renameTableSection").classList.add("hidden");
+            });
+
+            // Rendering preview
+            function renderPreview(res) {
+                if (!res.ok) return alert(res.error);
+
+                renameYDD = res.preview_ydd;
+                renameYTD = res.preview_ytd;
+
+                document.getElementById("renameInputArea").classList.add("hidden");
+                document.getElementById("renameSummary").classList.remove("hidden");
+                document.getElementById("renameTableSection").classList.remove("hidden");
+
+                document.getElementById("renamePath").textContent = currentPath;
+                document.getElementById("renameTotalFiles").textContent = renameYDD.length + renameYTD.length;
+
+                const body = document.getElementById("renameTableBody");
+                body.innerHTML = "";
+
+                renameYDD.forEach(r => {
+                    body.insertAdjacentHTML("beforeend", `<tr><td>${r.old}</td><td class="text-green-400 font-semibold">${r.new}</td></tr>`);
+                });
+
+                renameYTD.forEach(r => {
+                    body.insertAdjacentHTML("beforeend",`<tr><td>${r.old}</td><td class="text-blue-400 font-semibold">${r.new}</td></tr>`);
+                });
+            }
+        </script>
+    </body>
+</html>
